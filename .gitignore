@@ -1,0 +1,7 @@
+﻿.env
+offers.sqlite3
+offers.sqlite3-shm
+offers.sqlite3-wal
+.venv/
+__pycache__/
+*.log

@@ -1,0 +1,18 @@
+[Unit]
+Description=Telegram Business NFT offer bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=giftbot
+WorkingDirectory=/opt/giftbot
+EnvironmentFile=/opt/giftbot/.env
+ExecStart=/opt/giftbot/.venv/bin/python run.py
+Restart=always
+RestartSec=10
+StandardOutput=append:/var/log/giftbot.log
+StandardError=append:/var/log/giftbot.err.log
+
+[Install]
+WantedBy=multi-user.target
