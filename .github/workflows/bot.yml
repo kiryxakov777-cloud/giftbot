@@ -1,0 +1,56 @@
+name: giftbot
+
+on:
+  schedule:
+    # РєР°Р¶РґС‹Рµ 6 С‡Р°СЃРѕРІ: РґР¶РѕР± Р¶РёРІС‘С‚ ~5С‡45Рј, РґР°Р»СЊС€Рµ РµРіРѕ РїРѕРґС…РІР°С‚С‹РІР°РµС‚ СЃР»РµРґСѓСЋС‰РёР№ Р·Р°РїСѓСЃРє
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+# РЅРµ Р·Р°РїСѓСЃРєР°С‚СЊ РґРІР° СЌРєР·РµРјРїР»СЏСЂР° РѕРґРЅРѕРІСЂРµРјРµРЅРЅРѕ (РґРІР° polling = РєРѕРЅС„Р»РёРєС‚ getUpdates)
+concurrency:
+  group: giftbot-single
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run bot
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          NFT_IMAGE_URL: ${{ vars.NFT_IMAGE_URL || 'https://nft.fragment.com/gift/tophat-23160.large.jpg' }}
+          DATABASE_PATH: offers.sqlite3
+          OFFER_TTL_HOURS: "8"
+        run: |
+          # graceful stop Р·Р° 60 СЃРµРєСѓРЅРґ РґРѕ РєРѕРЅС†Р° РґР¶РѕР±Р°
+          timeout --signal=INT 20700 python run.py || true
+
+      - name: Persist database
+        if: always()
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq sqlite3
+          if [ -f offers.sqlite3 ]; then
+            sqlite3 offers.sqlite3 'PRAGMA wal_checkpoint(TRUNCATE);' || true
+          fi
+          git config user.name "giftbot-ci"
+          git config user.email "giftbot-ci@users.noreply.github.com"
+          git add offers.sqlite3 || true
+          git commit -m "chore: update offers.db [skip ci]" || echo "no db changes"
+          git push || echo "push skipped"
